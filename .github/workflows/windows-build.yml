@@ -1,0 +1,75 @@
+name: Build & Release
+
+# Every push to main/master builds the Windows installer and publishes it as a GitHub Release
+# (version = <major>.<minor>.<run number>, e.g. v1.0.42) with auto-generated notes.
+# Pushing a tag like v2.0.0 releases exactly that version. Pull requests only build and test.
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run scan
+      - run: npm run build
+      - name: Smoke test (real Electron under Xvfb)
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2t64 libgbm1 || true
+          CJ_SMOKE=1 xvfb-run -a npx electron --no-sandbox .
+
+  windows:
+    needs: checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - name: Work out the version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"
+          else BASE=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')"); V="$BASE.${{ github.run_number }}"; fi
+          npm version "$V" --no-git-tag-version --allow-same-version
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - run: npm run build
+      - name: Build only (pull request)
+        if: github.event_name == 'pull_request'
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Build and publish the release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${{ steps.ver.outputs.version }}" --target "$GITHUB_SHA" --title "ContextJelly v${{ steps.ver.outputs.version }}" --generate-notes --latest || true
+          npx electron-builder --win nsis --x64 --publish always \
+            --config.publish.provider=github \
+            --config.publish.owner=${{ github.repository_owner }} \
+            --config.publish.repo=${{ github.event.repository.name }} \
+            --config.publish.releaseType=release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: context-jelly-windows-exe
+          path: release/*.exe
+          retention-days: 30
+          if-no-files-found: error
