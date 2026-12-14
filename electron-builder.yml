@@ -1,0 +1,36 @@
+appId: com.contextjelly.app
+productName: ContextJelly
+copyright: Copyright (c) ContextJelly
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: skills
+    to: skills
+  - from: build/icon.png
+    to: icon.png
+publish:
+  - provider: github
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - node_modules/get-windows/**
+npmRebuild: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: ContextJelly-Setup-${version}.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ContextJelly
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh

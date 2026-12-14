@@ -1,0 +1,58 @@
+{
+  "name": "context-jelly",
+  "productName": "ContextJelly",
+  "version": "1.0.0",
+  "description": "ContextJelly - a local-first desktop jellyfish companion that remembers what you work on (bring your own AI key).",
+  "main": "dist/main/index.js",
+  "author": "ContextJelly",
+  "license": "Unlicense",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OWNER/REPO.git"
+  },
+  "private": true,
+  "scripts": {
+    "dev": "npm run build:main && concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV=1 electron .\"",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "test": "node scripts/selftest.js",
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "postinstall": "electron-builder install-app-deps",
+    "scan": "node scripts/scan-secrets.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/vazirmatn": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11",
+    "get-windows": "^10.0.0",
+    "lucide-react": "^1.89.0",
+    "rrule": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "wait-on": "^8.0.0"
+  },
+  "keywords": [
+    "electron",
+    "ai",
+    "productivity",
+    "memory",
+    "jellyfish",
+    "windows"
+  ]
+}
