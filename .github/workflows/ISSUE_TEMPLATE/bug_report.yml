@@ -1,0 +1,17 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What did you expect instead? }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+  - type: input
+    id: version
+    attributes: { label: Version, description: "Shown on the Health page" }
+  - type: textarea
+    id: diag
+    attributes: { label: Diagnostics, description: "Health page → Copy diagnostics (secrets are masked)", render: text }
