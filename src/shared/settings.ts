@@ -44,7 +44,7 @@ export interface Settings {
   widget: { show: boolean; side: string; width: number; maxTasks: number; showSource: boolean; doneAnimation: boolean; emptyText: string };
   capture: {
     enabled: boolean; intervalMin: number; onWindowSwitch: boolean; quality: number; width: number; idleSec: number;
-    excludeApps: string[]; privateKeywords: string[]; redact: boolean; extractText: boolean; sendWidth: number; similarity: number;
+    excludeApps: string[]; privateKeywords: string[]; redact: boolean; waitForStill: boolean; extractText: boolean; sendWidth: number; similarity: number;
     keepShotDays: number; keepUnderstandDays: number; autoCleanup: boolean;
   };
   ai: {
@@ -103,7 +103,7 @@ export const DEFAULT_SETTINGS: Settings = {
   capture: {
     enabled: true, intervalMin: 3, onWindowSwitch: true, quality: 75, width: 1280, idleSec: 120,
     excludeApps: ['KeePass.exe', 'KeePassXC.exe', '1Password.exe', 'Bitwarden.exe'],
-    privateKeywords: ['password', 'incognito', 'inprivate', 'private browsing'], redact: true, extractText: true, sendWidth: 1024, similarity: 4,
+    privateKeywords: ['password', 'incognito', 'inprivate', 'private browsing'], redact: true, waitForStill: true, extractText: true, sendWidth: 1024, similarity: 4,
     keepShotDays: 14, keepUnderstandDays: 90, autoCleanup: true,
   },
   ai: {
@@ -150,3 +150,4 @@ export function deepMerge<T>(base: T, patch: any): T {
   }
   return out;
 }
+
