@@ -11,6 +11,8 @@ import { bus } from './bus';
 import { kick as kickUnderstanding } from './understanding';
 import { redact } from '../shared/redact';
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const tick1 = () => new Promise<void>((r) => setImmediate(r));
 const SELF = /^(contextjelly|electron)(\.exe)?$/i;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -74,10 +76,25 @@ class CaptureService {
     return true;
   }
 
-  private async capture(w: ActiveInfo, key: string, force = false) {
+  /** Wait until the mouse has been still for a moment, so grabbing the screen never makes the pointer stutter while you move it. */
+  private async waitForStill(maxMs = 15000) {
+    if (!getSettings().capture.waitForStill) return;
+    let last = screen.getCursorScreenPoint(), still = 0; const t0 = Date.now();
+    while (Date.now() - t0 < maxMs && still < 450) {
+      await sleep(100); const p = screen.getCursorScreenPoint();
+      if (p.x === last.x && p.y === last.y) still += 100; else { still = 0; last = p; }
+    }
+  }
+
+  private async capture(w0: ActiveInfo, key0: string, force = false) {
     this.busy = true;
     try {
       const s = getSettings().capture;
+      await this.waitForStill();
+      // the window may have changed while we waited: re-check it (and the exclusion rules) right before capturing
+      const w = (await getActive(0)) || w0;
+      if (SELF.test(w.app) || isExcluded(w)) return;
+      const key = `${w.app}|${w.title}`; void key0;
       const pt = w.bounds ? { x: w.bounds.x + w.bounds.width / 2, y: w.bounds.y + w.bounds.height / 2 } : screen.getCursorScreenPoint();
       const disp = screen.getDisplayNearestPoint(pt);
       const full = disp.size.width * disp.scaleFactor;
@@ -86,14 +103,16 @@ class CaptureService {
       const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
       const src = sources.find((x) => x.display_id === String(disp.id)) || sources[0];
       if (!src || src.thumbnail.isEmpty()) return;
+      await tick1();                                   // let the app breathe between the heavy steps
       const hash = ahash(src.thumbnail);
       // perceptual-hash dedupe: identical consecutive screenshots of the same window are skipped
       if (!force && key === this.lastKey && this.lastHash && hamming(hash, this.lastHash) <= s.similarity) { this.lastShot = Date.now(); return; }
       this.lastKey = key; this.lastHash = hash; this.lastShot = Date.now();
       const d = new Date();
-      const dir = path.join(shotsDir(), dayKey(d)); fs.mkdirSync(dir, { recursive: true });
+      const dir = path.join(shotsDir(), dayKey(d)); await fs.promises.mkdir(dir, { recursive: true });
       const file = path.join(dir, `${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jpg`);
-      fs.writeFileSync(file, src.thumbnail.toJPEG(s.quality));
+      await tick1(); const jpg = src.thumbnail.toJPEG(s.quality); await tick1();
+      await fs.promises.writeFile(file, jpg);
       db.prepare('INSERT INTO understandings(ts,app,title,shot,hash,status) VALUES(?,?,?,?,?,?)').run(Date.now(), w.app, s.redact ? redact(w.title) : w.title, file, hash, 'pending');
       bus.emit('shot');
       bus.emit('data-changed');
@@ -136,3 +155,4 @@ export function clearAllShots() {
   db.prepare('UPDATE understandings SET shot=NULL').run();
   return n;
 }
+
