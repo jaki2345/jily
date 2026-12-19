@@ -90,6 +90,7 @@ export const SECTIONS: Section[] = [
     { key: 'shortcuts.pauseCapture', label: 'Pause hotkey', type: 'hotkey' },
     { key: 'shortcuts.resumeCapture', label: 'Resume hotkey', type: 'hotkey' },
     { key: 'capture.intervalMin', label: 'Screenshot interval while active', type: 'slider', min: 1, max: 10, step: 1, unit: 'min' },
+    { key: 'capture.waitForStill', label: 'Wait for the mouse to be still before taking a screenshot (no pointer stutter)', type: 'toggle' },
     { key: 'capture.onWindowSwitch', label: 'Screenshot on window switch', type: 'toggle' },
     { key: 'capture.quality', label: 'JPEG quality', type: 'slider', min: 60, max: 90, step: 1 },
     { key: 'capture.width', label: 'Downscale width', type: 'slider', min: 960, max: 1920, step: 40, unit: 'px' },
@@ -316,7 +317,7 @@ export const SECTIONS: Section[] = [
 /** Fields shown in "Simple" mode (identified by key, action, or type). Everything else appears in "Advanced". */
 export const SIMPLE = new Set([
   'jellypreview', 'jelly.enabled', 'jelly.shape', 'jelly.theme', 'jelly.bellColor', 'jelly.glowColor', 'jelly.tentacleColor', 'jelly.eyeColor', 'jelly.size', 'jelly.follow', 'jelly.clickAction', 'jelly.doubleClickAction', 'export-skin', 'import-skin',
-  'widget.show', 'widget.side', 'capture.enabled', 'capture.intervalMin', 'capture.excludeApps', 'capture.redact', 'storage',
+  'widget.show', 'widget.side', 'capture.enabled', 'capture.waitForStill', 'capture.intervalMin', 'capture.excludeApps', 'capture.redact', 'storage',
   'ai.provider', 'ai.model', 'models-primary', 'test-primary', 'ai.localOnly', 'ai.fallbackEnabled', 'ai.fallbackProvider', 'ai.fallbackModel', 'models-fallback', 'test-fallback', 'usage',
   'chat.historyDays', 'clear-chat', 'chat.showSources', 'shortcuts.chat', 'voice.enabled', 'voice.voiceName', 'lock', 'guest', 'backup', 'restore', 'open-logs',
   'rewind.auto', 'rewind.time', 'rewind.language', 'rewind.template', 'open-last-report', 'regen-report',
@@ -327,3 +328,4 @@ export const SIMPLE = new Set([
   'export-json', 'export-md', 'export-chat', 'delete-all', 'demo-load', 'demo-clear',
 ]);
 export const fieldId = (f: Field) => f.key ?? f.action ?? f.label;
+
